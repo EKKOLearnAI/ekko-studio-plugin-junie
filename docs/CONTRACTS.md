@@ -37,3 +37,7 @@ Each mutation checks the file content revision issued by its read operation. Stu
 ACP v1 is newline-delimited JSON-RPC over stdio. Raw CLI stderr and ACP error bodies are suppressed. A turn passes the canonical workspace, instructions, prior messages, authorized attachments and run-scoped MCP transports. Junie must confirm `brave_mode=off`. The plugin handles permission requests only from the active native session and maps explicit one-time grants and denials to ACP outcomes. It forwards ordered text chunks, omits raw tool arguments and results and returns one final reply. A cancelled run sends `session/cancel` before closing the process. Global includes native token usage when available.
 
 Studio supplies previous messages to each new native turn, including after restart. Enabling native resume requires separate verification of restart recovery and interruption semantics with a real JetBrains account.
+
+## Agent management account and usage
+
+Junie must accept an authenticated ACP session. Login and /usage run in the selected Junie terminal and native home. Management checks the activating Studio account and Profile before probing the native engine. The SDK validates the account and quota projections. Credentials and raw CLI diagnostics stay outside the response.

@@ -275,3 +275,15 @@ test('scoped cancellation closes its in-flight provider request and clears the p
   await disconnected.promise
   assert.deepEqual(await readdir(run.paths.runtimeDir), [])
 })
+
+test('native login and usage use the selected Junie launch command and home', async () => {
+  const agent = configure()
+  const account = await agent.management.getAccount(common)
+  assert.equal(account.signedIn, true)
+  assert.match(account.terminalCommand, /JUNIE_HOME/)
+  const quota = await agent.management.getQuota(common)
+  assert.equal(quota.terminalCommand, account.terminalCommand)
+  assert.equal(quota.terminalHint, '/usage')
+  assert.equal((await configure('unauthenticated').management.getAccount(common)).signedIn, false)
+  await assert.rejects(agent.management.getQuota({ ...common, identity: { ...identity, profile: 'other' } }))
+})
