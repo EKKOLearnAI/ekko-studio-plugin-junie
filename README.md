@@ -2,6 +2,8 @@
 
 This MIT-licensed plugin registers `plugin:junie/junie` for streaming one-to-one chat through the official JetBrains Junie CLI and Agent Client Protocol (ACP). Use **Global** with Junie's native provider and credentials, or **Scoped** with your own Studio model configuration.
 
+Agent management provides **Sign in** and **Usage** with a telemetry-capable Studio host. Junie must accept an authenticated ACP session. Login and /usage run in the selected Junie terminal and native home.
+
 ## Install the plugin and CLI
 
 1. In Studio **Plugins**, install the plugin from its local absolute directory or the [GitHub repository](https://github.com/EKKOLearnAI/ekko-studio-plugin-junie), confirm trust and enable it. For a local checkout, run `npm ci --omit=dev --ignore-scripts` in the plugin directory first. For reproducible GitHub installs, use `github:EKKOLearnAI/ekko-studio-plugin-junie#<full-commit>`.

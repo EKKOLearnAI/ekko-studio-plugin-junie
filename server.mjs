@@ -1,10 +1,11 @@
+import { terminalAccount, terminalCommand } from './sdk/harness/agent-account.mjs'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { AcpError } from './acp.mjs'
-import { initializeAcp, loginCommand, openAcp } from './engine.mjs'
+import { initializeAcp, loginCommand, nativeJunieHome, openAcp } from './engine.mjs'
 import { managedEngine } from './managed-engine.mjs'
 import { nativeSettings } from './native-settings.mjs'
 import { createScopedConfig, scopedModel, scopedProtocols } from './scoped.mjs'
@@ -255,6 +256,10 @@ async function promptTurn(input, run, resolve, signal, scoped) {
   }
 }
 
+function junieTerminal(engine) {
+  return terminalCommand([engine.file, ...(engine.args || []), '--skip-update-check'], { JUNIE_HOME: nativeJunieHome() })
+}
+
 export function createJunieAgent(owner, manager) {
   const resolve = async () => (await manager.resolve()).engine
   const requireOwner = run => { if (!sameOwner(owner, run.identity)) throw new Error(ownerOnly) }
@@ -266,6 +271,18 @@ export function createJunieAgent(owner, manager) {
     agentApiVersion: 1,
     getStatus: ctx => manager.status(ctx.signal),
     management: {
+      async getAccount(run) {
+        requireOwner(run)
+        const engine = await resolve()
+        if (!engine) return terminalAccount()
+        const catalog = await listModels(run, () => engine)
+        return terminalAccount(junieTerminal(engine), catalog.status === 'ready' || catalog.status === 'empty')
+      },
+      async getQuota(run) {
+        requireOwner(run)
+        const engine = await resolve()
+        return engine ? { windows: [], terminalCommand: junieTerminal(engine), terminalHint: '/usage' } : { windows: [] }
+      },
       installGuideUrl: installGuide,
       settings(run) { requireOwner(run); return { viewId: 'native-config' } },
       checkUpdate(run) { requireOwner(run); return manager.checkUpdate(run) },
