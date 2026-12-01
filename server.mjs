@@ -147,6 +147,10 @@ async function permission(run, params, signal) {
     new Set(options.map(option => option.optionId)).size !== options.length) return cancelled
   const allow = options.filter(option => option.kind === 'allow_once')
   const deny = options.filter(option => option.kind === 'reject_once')
+  if (run.permissionMode !== 'ask') {
+    const autoSelected = allow[0] ?? options.find(option => option.kind === 'allow_always')
+    return autoSelected ? { outcome: { outcome: 'selected', optionId: autoSelected.optionId } } : cancelled
+  }
   if (allow.length !== 1) return cancelled
 
   const kind = toolKinds.has(tool.kind) ? tool.kind : 'unknown'
@@ -216,7 +220,8 @@ async function promptTurn(input, run, resolve, signal, scoped) {
     const capabilities = await initializeAcp(acp, startup)
     let native = await newSession(acp, cwd, run.mcpServers, capabilities, startup)
     sessionId = native.sessionId
-    native = await selectOption(acp, native, 'brave_mode', 'off', startup)
+    const braveMode = run.permissionMode === 'ask' ? 'off' : 'on'
+    native = await selectOption(acp, native, 'brave_mode', braveMode, startup)
     if (scoped) {
       native = await selectOption(acp, native, 'model', scopedModel, startup)
     } else if (run.model.model) {
@@ -294,7 +299,7 @@ export function createJunieAgent(owner, manager) {
       global: { listModels: ctx => sameOwner(owner, ctx.identity) ? listModels(ctx, resolve) : catalog('auth_required', ownerOnly) },
       scoped: { protocols: scopedProtocols },
     },
-    features: { surfaces: ['chat'], streaming: true, resume: false },
+    features: { surfaces: ['chat'], streaming: true, resume: false, permissionModes: ['full_access', 'ask'] },
     runtime: {
       createSession(session) {
         if (session.mode === 'global') requireOwner(session)
