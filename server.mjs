@@ -1,3 +1,4 @@
+import { approvalScope } from './sdk/harness/approval.mjs'
 import { terminalAccount, terminalCommand } from './sdk/harness/agent-account.mjs'
 import { readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
@@ -155,6 +156,7 @@ async function permission(run, params, signal) {
 
   const kind = toolKinds.has(tool.kind) ? tool.kind : 'unknown'
   const result = await run.interactions.approve({
+    ...approvalScope([tool.kind, tool.title, tool.locations], tool.rawInput),
     operationId: randomUUID(),
     title: 'Junie tool permission',
     details: 'Allow this Junie tool call (' + kind + ') once? See the conversation and workspace before approving.',
