@@ -75,7 +75,7 @@ for await (const line of createInterface({ input: process.stdin })) {
       reply(id, { configOptions: config() })
       break
     case 'session/prompt': {
-      assert.equal(brave, 'off')
+      assert.ok(brave === 'off' || brave === 'on')
       promptId = id
       const last = params.prompt.at(-1)?.text
       delta('foreign', 'foreign')

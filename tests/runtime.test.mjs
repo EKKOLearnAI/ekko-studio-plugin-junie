@@ -79,7 +79,7 @@ test('registers local Agent ID on API v1 and disposes registration', async () =>
   assert.deepEqual(manifest.views.map(view => [view.id,view.slot]), [
     ['native-login','agent-settings'],['skills','agent-settings'],['mcp','agent-settings'],['native-config','agent-settings'],
   ])
-  assert.deepEqual(registered.features, { surfaces: ['chat'], streaming: true, resume: false })
+  assert.deepEqual(registered.features, { surfaces: ['chat'], streaming: true, resume: false, permissionModes: ['full_access', 'ask'] })
   await dispose()
   assert.ok(disposed)
   assert.deepEqual(removed,new Set(rpcs.keys()))
@@ -153,16 +153,20 @@ test('streams only this run, confirms model and effort, and transfers history, a
 })
 
 test('sends only an explicit single-use permission result for the active session', async t => {
-  const denied = await setup(t)
+  const autoApproved = await setup(t)
+  assert.equal((await autoApproved.turn(input('permission'))).content[0].text, 'allowed')
+  assert.equal(autoApproved.approvals.length, 0)
+  const denied = await setup(t, configure(), { permissionMode: 'ask' })
   assert.equal((await denied.turn(input('permission'))).content[0].text, 'denied')
   assert.equal(denied.approvals.length, 1)
   assert.deepEqual(denied.events.map(event => event.type), ['tool.started', 'tool.failed', 'text.delta'])
   assert.doesNotMatch(JSON.stringify([denied.events, denied.approvals]), /fixture-secret/)
   const allowed = await setup(t, configure(), {
+    permissionMode: 'ask',
     interactions: { async approve() { return { outcome: 'approved' } } },
   })
   assert.equal((await allowed.turn(input('permission'))).content[0].text, 'allowed')
-  const unconfirmed = await setup(t, configure('no-safe-mode'))
+  const unconfirmed = await setup(t, configure('no-safe-mode'), { permissionMode: 'ask' })
   await assert.rejects(unconfirmed.turn(input('hello')), /did not confirm/)
   assert.deepEqual((await unconfirmed.wire()).map(frame => frame.method), ['session/new'])
 })
