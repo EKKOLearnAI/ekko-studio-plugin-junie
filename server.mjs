@@ -239,7 +239,7 @@ async function promptTurn(input, run, resolve, signal, scoped) {
     const prompt = await buildPrompt(input, run, capabilities.promptCapabilities, live)
     live.throwIfAborted()
     prompting = true
-    const result = await acp.request('session/prompt', { sessionId, prompt }, live)
+    const result = await acp.request('session/prompt', { sessionId, prompt }, live, run.queueInsertion)
     prompting = false
     await updates
     live.throwIfAborted()

@@ -14,6 +14,7 @@ export class AcpError extends Error {
 }
 
 export class Acp {
+  #initializeResult
   #nextId = 0
   #pending = new Map()
   #buffer = ''
@@ -80,17 +81,27 @@ export class Acp {
     return true
   }
 
-  async request(method, params, signal) {
+  async request(method, params, signal, queueInsertion) {
     signal.throwIfAborted()
     const id = ++this.#nextId
     const { promise, resolve, reject } = Promise.withResolvers()
     const abort = () => reject(signal.reason)
     signal.addEventListener('abort', abort, { once: true })
+    let release
     this.#pending.set(id, { resolve, reject })
     try {
       if (!this.#send({ id, method, params })) throw this.#failure || new Error('Junie CLI ACP input closed.')
-      return await promise
+      // Only the active user prompt owns steering. Management requests and
+      // older hosts never receive this capability.
+      if (method === 'session/prompt' && this.#initializeResult?._meta?.steering?.supported === true) {
+        release = queueInsertion?.registerAcpSteering?.(this.#initializeResult, params.sessionId,
+          (name, input) => this.request(name, input, signal))
+      }
+      const result = await promise
+      if (method === 'initialize') this.#initializeResult = result
+      return result
     } finally {
+      release?.()
       this.#pending.delete(id)
       signal.removeEventListener('abort', abort)
     }

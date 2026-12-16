@@ -214,3 +214,5 @@ PluginTranslation 的 `name` 非空最多 160，`description` 非空最多 4000�
 `localizePluginManifest(manifest, locale)` 返回显示副本；不修改源清单，旧清单原样返回。
 
 PLUGIN_LOCALES 是 Studio 与 SDK 共用的只读语言清单，当前包含 en/zh/zh-TW/ja/ko/fr/es/de/pt/ru/ar/tr。required:true 必须覆盖每一种语言的全部显示字段；默认校验允许旧插件仅提供部分语言，仍拒绝无效字段和引用。resolvePluginLocale(locale, available?) 返回完整语言、基础语言、英文中第一个可用项。
+
+单聊 `queueInsertion?` 还提供可选的 `registerSteering(send)` 和 `registerAcpSteering(initializeResult, sessionId, request)`。参数与回执类型见 AgentRunContext，缺省时只使用原有能力。

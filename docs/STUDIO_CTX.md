@@ -242,3 +242,9 @@ events 是有界游标轮询，每批最多 64 条；保留 64 条，过期游�
 取消后不接收迟到结果，已发送到 Chromium 的命令可能已执行，禁止据此自动重放。
 
 在单聊的运行前审批中，`interactions.approve` 可传可选的 `scopeKey`（最长 256 个字符）。使用工具名称和完整操作参数的摘要作为键，相同账号、Profile、Agent、工作区和会话中的同一操作才可复用「本会话允许」。缺少键时宿主可使用结构化 `input` 匹配；只有展示文字的请求逐次询问。插件仍只处理本次返回的 `outcome`。
+
+### 单聊原生消息追加
+
+引擎支持同轮追加时，在原生请求发出后调用 `ctx.queueInsertion?.registerSteering?.(send)`。传入的 `send(text, settle)` 只接收当前单聊的纯文本，在原生引擎确认已写入后调用 `settle('injected')`，明确未消费时调用 `settle('rejected')`，结果不明时调用 `settle('unknown')`。在原生请求的 `finally` 调用返回的注销函数。不要同时注册批次停止回调。旧宿主可省略整个对象。
+
+ACP v1 连接可使用 `registerAcpSteering?.(initializeResult, sessionId, request)`。宿主检查 `_meta.steering.supported === true`，通过当前连接的 `request(method, params)` 发送 `_session/steering` 并要求空闲时返回 `promptRequired`。不发送第二次 prompt，不取消活跃请求。

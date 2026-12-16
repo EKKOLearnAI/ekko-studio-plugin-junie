@@ -2,6 +2,7 @@ import type { Json, PluginIdentity, RunContext, PluginLifecycle, PluginState, Pl
 
 export type PluginAgentId = `plugin:${string}/${string}`
 export type AgentMode = 'scoped' | 'global'
+export type AgentPermissionMode = 'full_access' | 'ask'
 export type AgentApiMode = 'chat_completions' | 'codex_responses' | 'anthropic_messages'
 export interface AgentLog {
   info(message: string, data?: Json): void
@@ -108,6 +109,7 @@ export interface AgentCheckpoint { schemaVersion: number; data: Json }
 export interface AgentSessionContext {
   readonly identity: PluginIdentity & { readonly agentId: string; readonly sessionId: string }
   readonly mode: AgentMode
+  readonly permissionMode?: AgentPermissionMode
   readonly paths: { runtimeDir: string; workspaceDir: string }
   readonly resumeState?: AgentCheckpoint
   readonly signal: AbortSignal
@@ -118,10 +120,24 @@ export type AgentRunContext = Omit<RunContext, 'identity' | 'state'> & {
   readonly identity: AgentSessionContext['identity'] & { readonly runId: string }
   readonly state: PluginState & { readonly agentSession: PluginStorage }
   readonly paths: AgentSessionContext['paths']
+  readonly permissionMode: AgentPermissionMode
   readonly deadlineAt: number
   readonly log: AgentLog
   readonly lifecycle: PluginLifecycle
   readonly output: { emit(event: AgentEvent): Promise<void> }
+  /**
+   * Single-chat only. Register once the engine's native post-batch hook is ready.
+   * Call the returned function only after flushing all tool results and before
+   * starting the next model call. On true, finish this run normally with its
+   * partial output and checkpoint. Studio starts the queued message separately.
+   */
+  readonly queueInsertion?: {
+    registerToolBoundary(): () => boolean
+    /** Register while the native prompt is live. Release in finally. Never retry an unknown outcome. */
+    registerSteering?(send: (text: string, settle: (outcome: 'injected' | 'rejected' | 'unknown') => void) => void): () => void
+    /** The host checks initialize._meta.steering.supported and sends text only, scoped to this session. */
+    registerAcpSteering?(initialized: unknown, sessionId: string, request: (method: string, params: Record<string, unknown>) => Promise<unknown>): (() => void) | undefined
+  }
   /** Run-scoped Studio transports; the plugin writes its engine's native MCP configuration. */
   readonly mcpServers: Readonly<Record<string, Record<string, Json>>>
   readonly interactions: {
@@ -171,7 +187,14 @@ export interface AgentDefinition {
     global?: { listModels(ctx: AgentManagementContext & { refresh: boolean }): Promise<AgentModelCatalog> }
     scoped?: { protocols: AgentApiMode[] }
   }
-  features: { surfaces: Array<'chat' | 'group-chat' | 'workflow' | 'api'>; streaming: boolean; resume: boolean }
+  features: {
+    surfaces: Array<'chat' | 'group-chat' | 'workflow' | 'api'>
+    streaming: boolean
+    resume: boolean
+    permissionModes?: AgentPermissionMode[]
+    /** Whether active Global-mode sessions allow switching model or reasoning effort mid-conversation. Defaults to true. */
+    modelSwitching?: boolean
+  }
   runtime: { createSession(ctx: AgentSessionContext): AgentSession | Promise<AgentSession> }
 }
 export interface AgentRegistration { readonly id: PluginAgentId; dispose(): Promise<void> }
